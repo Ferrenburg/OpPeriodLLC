@@ -86,3 +86,12 @@ Everything here is a placeholder or a missing fact the owner needs to provide. N
 - [ ] Rawhide uses the same photo for several hose sizes and pressure ratings. Check the photos match what ships.
 - [ ] Hose has no part numbers on the site (it shows "Sized to order"). Departments quote it by line, size, length, couplings, and color. If you have Snap-tite part numbers you want listed, send them.
 - [ ] Hooks sold in any length (Colorado, Georgia, Tristate, Denver, Eagle, Downtown, Bicoastal, Hooks Nest) show their part number as `COLORADO-[size]`, the way the catalog prints `COLORADO-`.
+
+## Grommet (`content/projects/grommet.mdx`)
+
+- [ ] Logo is the app icon only (orange square with the grommet ring), drawn from the Grommet app's favicon (`public/brand/grommet-logo.png`). Swap in a full logo with the same name when there is one.
+- [ ] The name hasn't been trademark checked yet. Do that before the page goes live, or set `published: false` until then.
+- [ ] Accent color is Grommet's safety orange, `#F0581F`. It's close to IAPassist's orange on the project grid. Change `accentColor` if they should look more distinct.
+- [ ] Status is `in-development` with an "Ask about Grommet" button to the contact form. Switch to `active` and add an `externalUrl` once it's open to other shops. No pricing or signup is listed on purpose.
+- [ ] Contact form messages for Grommet go to the default inbox. Add a `contactEmailKey` if they should go somewhere else.
+- [ ] Review the copy and the five highlights against what the product actually ships with.
