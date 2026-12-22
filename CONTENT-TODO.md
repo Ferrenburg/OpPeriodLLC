@@ -42,3 +42,9 @@ Everything here is a placeholder or a missing fact the owner needs to provide. N
 
 - [ ] Logo is redrawn from the app icon image (`public/brand/iapassist-logo.png`), since the original file wasn't in the repo. Swap in the original PNG or SVG with the same name if anything looks off.
 - [ ] Review the page copy. It only covers what's known so far: it helps emergency managers build Incident Action Plans with less typing.
+
+## Grommet (`content/projects/grommet.mdx`)
+
+- [ ] Logo is the square icon from getgrommet.app (`public/brand/grommet-logo.png`), to match the other apps. The wide wordmark doesn't fit the link preview image.
+- [ ] Review the page copy and the six highlights. They're written from what getgrommet.app said on December 22, 2026, so update them if the product or the purchase terms change. Prices are left off on purpose so they only live in one place.
+- [ ] Accent color is the orange from getgrommet.app, `#F0581F`. It's close to the IAPassist orange (`#E8590C`) on the project grid. Change `accentColor` if they should look more distinct.
