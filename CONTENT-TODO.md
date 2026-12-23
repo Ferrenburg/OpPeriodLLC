@@ -90,8 +90,7 @@ Everything here is a placeholder or a missing fact the owner needs to provide. N
 ## Grommet (`content/projects/grommet.mdx`)
 
 - [ ] Logo is the app icon only (orange square with the grommet ring), drawn from the Grommet app's favicon (`public/brand/grommet-logo.png`). Swap in a full logo with the same name when there is one.
-- [ ] The name hasn't been trademark checked yet. Do that before the page goes live, or set `published: false` until then.
+- [ ] The name hasn't been trademark checked yet, as far as this file knows. Grommet is already on sale at getgrommet.app, so do this soon.
 - [ ] Accent color is Grommet's safety orange, `#F0581F`. It's close to IAPassist's orange on the project grid. Change `accentColor` if they should look more distinct.
-- [ ] Status is `in-development` with an "Ask about Grommet" button to the contact form. Switch to `active` and add an `externalUrl` once it's open to other shops. No pricing or signup is listed on purpose.
 - [ ] Contact form messages for Grommet go to the default inbox. Add a `contactEmailKey` if they should go somewhere else.
-- [ ] Review the copy and the five highlights against what the product actually ships with.
+- [ ] Review the page copy and the six highlights. They're written from what getgrommet.app said on December 22, 2026, so update them if the product or the purchase terms change. Prices are left off on purpose so they only live in one place.
