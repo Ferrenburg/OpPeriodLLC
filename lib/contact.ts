@@ -8,7 +8,7 @@ export const GENERAL = "general";
 
 export type ContactOption = { value: string; label: string };
 
-// "General / Opperiod" first, then every listed project in its usual order.
+// "General / OpPeriod" first, then every listed project in its usual order.
 export function getContactOptions(): ContactOption[] {
   return [
     { value: GENERAL, label: `General / ${company.name}` },
@@ -23,31 +23,42 @@ const text = (max: number, label: string) =>
     .min(1, `${label} is required.`)
     .max(max, `${label} is too long (${max} characters max).`);
 
-export const contactSchema = z.object({
-  name: text(100, "Name"),
-  email: z
-    .string("Email is required.")
-    .trim()
-    .min(1, "Email is required.")
-    .max(254, "That email address is too long.")
-    .pipe(z.email("Enter a valid email address, like name@example.com.")),
-  phone: z
-    .string()
-    .trim()
-    .max(40, "That phone number is too long.")
-    .regex(/^[0-9+().\-\sxX]*$/, "Use only numbers, spaces, and ( ) + - in the phone number.")
-    .optional()
-    .default(""),
-  project: z.string().default(GENERAL),
-  message: text(5000, "Message"),
-  // Honeypot: hidden from people, filled in by bots.
-  website: z.string().optional().default(""),
-  "cf-turnstile-response": z.string().optional(),
-});
+export const contactSchema = z
+  .object({
+    name: text(100, "Name"),
+    email: z
+      .string("Email is required.")
+      .trim()
+      .min(1, "Email is required.")
+      .max(254, "That email address is too long.")
+      .pipe(z.email("Enter a valid email address, like name@example.com.")),
+    phone: z
+      .string()
+      .trim()
+      .max(40, "That phone number is too long.")
+      .regex(/^[0-9+().\-\sxX]*$/, "Use only numbers, spaces, and ( ) + - in the phone number.")
+      .optional()
+      .default(""),
+    project: z.string().default(GENERAL),
+    message: text(5000, "Message"),
+    // Quote requests (the Engine Bay quote form) also send these.
+    kind: z.enum(["message", "quote"]).optional().default("message"),
+    organization: z.string().trim().max(150, "That name is too long (150 characters max).").optional().default(""),
+    neededBy: z.string().trim().max(60, "Keep it short, like a date or \"end of the month\".").optional().default(""),
+    // Honeypot: hidden from people, filled in by bots.
+    website: z.string().optional().default(""),
+    "cf-turnstile-response": z.string().optional(),
+  })
+  .refine((input) => input.kind !== "quote" || input.organization, {
+    path: ["organization"],
+    message: "Department or agency is required.",
+  });
 
 export type ContactInput = z.infer<typeof contactSchema>;
 
-export type FieldErrors = Partial<Record<"name" | "email" | "phone" | "project" | "message", string>>;
+export type FieldErrors = Partial<
+  Record<"name" | "email" | "phone" | "project" | "message" | "organization" | "neededBy", string>
+>;
 
 export function fieldErrorsFrom(error: z.ZodError): FieldErrors {
   const errors: FieldErrors = {};
@@ -112,26 +123,46 @@ function oneLine(value: string): string {
 }
 
 export async function sendContactEmail(input: ContactInput, to: string, projectName: string): Promise<void> {
-  const subject = `[${projectName}] New message from ${oneLine(input.name)}`;
+  const quote = input.kind === "quote";
+  const subject = quote
+    ? `[${projectName}] Quote request from ${oneLine(input.organization)} (${oneLine(input.name)})`
+    : `[${projectName}] New message from ${oneLine(input.name)}`;
   const text = [
-    `New message from the ${company.url.replace("https://", "")} contact form.`,
+    quote
+      ? `New quote request from the ${company.url.replace("https://", "")} quote form.`
+      : `New message from the ${company.url.replace("https://", "")} contact form.`,
     "",
     `About: ${projectName}`,
     `Name: ${input.name}`,
+    ...(input.organization ? [`Department or agency: ${input.organization}`] : []),
     `Email: ${input.email}`,
     `Phone: ${input.phone || "(not given)"}`,
+    ...(quote ? [`Needed by: ${input.neededBy || "(not given)"}`] : []),
     "",
-    "Message:",
+    quote ? "Items and quantities:" : "Message:",
     input.message,
     "",
     "Hit reply to answer them directly.",
   ].join("\n");
 
+  await sendEmail({ to, subject, text, replyTo: input.email });
+}
+
+// Sends a plain text email through Resend. Shared by the contact form and the
+// shop's order emails. An idempotency key makes Resend drop a repeat within
+// 24 hours (Stripe resends webhooks it isn't sure we got).
+export async function sendEmail(message: {
+  to: string;
+  subject: string;
+  text: string;
+  replyTo?: string;
+  idempotencyKey?: string;
+}): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
-    if (process.env.NODE_ENV !== "production") {
+    if (process.env.NODE_ENV !== "production" || process.env.EMAIL_LOG_ONLY === "true") {
       // Local development: print instead of sending.
-      console.info(`[contact] RESEND_API_KEY not set, so not sending.\nTo: ${to}\nSubject: ${subject}\n\n${text}`);
+      console.info(`[email] RESEND_API_KEY not set, so not sending.\nTo: ${message.to}\nSubject: ${message.subject}\n\n${message.text}`);
       return;
     }
     throw new Error("RESEND_API_KEY is not set");
@@ -142,8 +173,12 @@ export async function sendContactEmail(input: ContactInput, to: string, projectN
 
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to: [to], reply_to: input.email, subject, text }),
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+      ...(message.idempotencyKey ? { "Idempotency-Key": message.idempotencyKey } : {}),
+    },
+    body: JSON.stringify({ from, to: [message.to], reply_to: message.replyTo, subject: message.subject, text: message.text }),
   });
   if (!response.ok) {
     throw new Error(`Resend returned ${response.status}: ${await response.text()}`);
